@@ -1,0 +1,135 @@
+package praticamodular;
+
+public enum StatusPedido {
+    PENDENTE,
+    PROCESSANDO,
+    ENVIADO,
+    ENTREGUE,
+    CANCELADO;
+}
+package praticamodular;
+
+public enum Categoria {
+    ELETRONICO,
+    ROUPA,
+    ALIMENTO;
+}
+
+package praticamodular;
+
+public interface Processavel {
+    void processarPedido() throws PedidoInvalidoException;
+    double calcularValorFinal();
+}
+
+package praticamodular;
+
+public interface Entregavel {
+    double calcularFrete();
+}
+
+package praticamodular;
+
+// Usando RuntimeException para unchecked ou Exception para checked. 
+// Como o construtor "lança", usaremos Exception clássica.
+public class ValorInvalidoException extends Exception {
+    public ValorInvalidoException(String mensagem) {
+        super(mensagem);
+    }
+}
+
+package praticamodular;
+
+public abstract class Pedido implements Processavel {
+    private int id;
+    private String nomeCliente;
+    protected double valor;
+    private StatusPedido status;
+    private Categoria categoria;
+
+    public Pedido(int id, String nomeCliente, double valor, Categoria categoria) throws ValorInvalidoException {
+        if (valor <= 0) {
+            throw new ValorInvalidoException("Erro: O valor do pedido deve ser maior que zero.");
+        }
+        this.id = id;
+        this.nomeCliente = nomeCliente;
+        this.valor = valor;
+        this.status = StatusPedido.PENDENTE; // Todo pedido inicia como PENDENTE
+        this.categoria = categoria;
+    }
+
+    @Override
+    public void processarPedido() throws PedidoInvalidoException {
+        if (this.status == StatusPedido.CANCELADO) {
+            throw new PedidoInvalidoException("Erro: Não é possível processar um pedido CANCELADO.");
+        }
+        if (this.status == StatusPedido.ENTREGUE) {
+            throw new PedidoInvalidoException("Erro: Pedido já foi ENTREGUE e não pode mudar de status.");
+        }
+        
+        // Se estiver pendente, avança no fluxo de processamento
+        this.status = StatusPedido.PROCESSANDO;
+    }
+
+    // Getters e Setters
+    public int getId() { return id; }
+    public String getNomeCliente() { return nomeCliente; }
+    public double getValor() { return valor; }
+    
+    public StatusPedido getStatus() { return status; }
+    public void setStatus(StatusPedido novoStatus) throws PedidoInvalidoException {
+        if (this.status == StatusPedido.ENTREGUE) {
+            throw new PedidoInvalidoException("Erro: Um pedido ENTREGUE não pode mudar de status.");
+        }
+        this.status = novoStatus;
+    }
+
+    public Categoria getCategoria() { return categoria; }
+
+    @Override
+    public String toString() {
+        return String.format("ID: %d | Cliente: %s | Valor Orig: R$%.2f | Valor Final: R$%.2f | Status: %s | Cat: %s",
+                id, nomeCliente, valor, calcularValorFinal(), status, categoria);
+    }
+}
+
+package praticamodular;
+
+public class PedidoEletronico extends Pedido implements Entregavel {
+
+    public PedidoEletronico(int id, String nomeCliente, double valor) throws ValorInvalidoException {
+        super(id, nomeCliente, valor, Categoria.ELETRONICO);
+    }
+
+    @Override
+    public double calcularValorFinal() {
+        // Desconto de 10% + frete de 20 reais
+        return (this.valor * 0.90) + calcularFrete();
+    }
+
+    @Override
+    public double calcularFrete() {
+        return 20.0;
+    }
+}
+
+package praticamodular;
+
+public class PedidoRoupa extends Pedido implements Entregavel {
+
+    public PedidoRoupa(int id, String nomeCliente, double valor) throws ValorInvalidoException {
+        super(id, nomeCliente, valor, Categoria.ROUPA);
+    }
+
+    @Override
+    public double calcularValorFinal() {
+        // Desconto de 20% se valor > 200
+        double desconto = (this.valor > 200.0) ? 0.20 : 0.0;
+        return (this.valor * (1 - desconto)) + calcularFrete();
+    }
+
+    @Override
+    public double calcularFrete() {
+        return 10.0;
+    }
+}
